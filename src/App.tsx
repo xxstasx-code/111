@@ -1,0 +1,170 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, AudioLines, Bell, Check, ChevronDown, CircleHelp, Eye, Gamepad2, HandCoins, Headphones, MessageCircle, Mic2, MoreHorizontal, Music2, PanelLeft, Pin, Radio, Settings, Shield, SlidersHorizontal, Sparkles, Twitch, Volume2, Wifi, X, Youtube, Send, Command, MonitorUp, Keyboard, Globe, Palette, Video, Wallet, Megaphone, LayoutDashboard, Minus, Square } from "lucide-react";
+
+type Platform = "Twitch" | "YouTube" | "Kick";
+type ChatMessage = { id: number; platform: Platform; user: string; text: string; time: string; color: string };
+const platformMeta: Record<Platform, { short: string; color: string }> = {
+  Twitch: { short: "TW", color: "#a970ff" },
+  YouTube: { short: "YT", color: "#ff4545" },
+  Kick: { short: "K", color: "#53d769" }
+};
+const initialMessages: ChatMessage[] = [];
+const settingsGroups = [
+  { title: "Трансляция", items: [{ id: "streams", label: "Трансляции и чаты", icon: Video }, { id: "donations", label: "Донаты и уведомления", icon: HandCoins }, { id: "announcements", label: "Анонсы эфира", icon: Megaphone }] },
+  { title: "Чат и виджеты", items: [{ id: "chatwidget", label: "Виджет чата", icon: MessageCircle }, { id: "dock", label: "Док-панель чата", icon: PanelLeft }, { id: "tts", label: "Озвучка сообщений", icon: AudioLines }, { id: "fundraising", label: "Сбор средств", icon: Wallet }, { id: "online", label: "Виджет онлайна", icon: Eye }] },
+  { title: "Приложение", items: [{ id: "appearance", label: "Внешний вид", icon: Palette }, { id: "language", label: "Язык, время и валюта", icon: Globe }, { id: "sound", label: "Звук и уведомления", icon: Bell }, { id: "game", label: "Игровой режим", icon: Gamepad2 }, { id: "hotkeys", label: "Горячие клавиши", icon: Keyboard }, { id: "help", label: "Помощь и поддержка", icon: CircleHelp }] }
+];
+const commandList = [
+  ["/clear", "Очистить историю чата"], ["/slow", "Ограничить частоту сообщений"], ["/slowoff", "Выключить медленный режим"],
+  ["/followers", "Чат только для подписчиков"], ["/followersoff", "Выключить режим подписчиков"],
+  ["/subscribers", "Чат только для платных подписчиков"], ["/subscribersoff", "Выключить режим подписчиков"],
+  ["/emoteonly", "Чат только из эмодзи"], ["/emoteonlyoff", "Выключить режим эмодзи"],
+  ["/uniquechat", "Запретить повторяющиеся сообщения"], ["/uniquechatoff", "Разрешить повторяющиеся сообщения"],
+  ["/shield", "Включить защитный режим"], ["/shieldoff", "Выключить защитный режим"]
+] as const;
+
+function App() {
+  const [messages, setMessages] = useState(initialMessages);
+  const [draft, setDraft] = useState("");
+  const [platform, setPlatform] = useState<Platform>("Twitch");
+  const [activeFilter, setActiveFilter] = useState<"Все" | Platform>("Все");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsPage, setSettingsPage] = useState("root");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tts, setTts] = useState(true);
+  const [overlayTop, setOverlayTop] = useState(false);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [slowMode, setSlowMode] = useState(false);
+  const [followersOnly, setFollowersOnly] = useState(false);
+  const [toast, setToast] = useState("");
+  const [showCommands, setShowCommands] = useState(false);
+  const [donations, setDonations] = useState(0);
+  const [streaming, setStreaming] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("izi-chat-settings");
+      if (raw) {
+        const s = JSON.parse(raw);
+        setTts(s.tts ?? true); setOverlayTop(s.overlayTop ?? false); setAlwaysOnTop(s.alwaysOnTop ?? false);
+        setSound(s.sound ?? true); setSlowMode(s.slowMode ?? false); setFollowersOnly(s.followersOnly ?? false);
+      }
+    } catch {}
+  }, []);
+  useEffect(() => {
+    localStorage.setItem("izi-chat-settings", JSON.stringify({ tts, overlayTop, alwaysOnTop, sound, slowMode, followersOnly }));
+  }, [tts, overlayTop, alwaysOnTop, sound, slowMode, followersOnly]);
+
+  const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2300); };
+  const visibleMessages = useMemo(() => activeFilter === "Все" ? messages : messages.filter(m => m.platform === activeFilter), [messages, activeFilter]);
+  const speak = (text: string) => {
+    if (!tts) return notify("Озвучка отключена в настройках");
+    if (!("speechSynthesis" in window)) return notify("Синтез речи недоступен");
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; window.speechSynthesis.speak(u);
+  };
+  const send = () => {
+    const value = draft.trim();
+    if (!value) return;
+    if (value.startsWith("/")) {
+      const command = value.split(" ")[0].toLowerCase();
+      if (command === "/clear") setMessages([]);
+      else if (command === "/slow") setSlowMode(true);
+      else if (command === "/slowoff") setSlowMode(false);
+      else if (command === "/followers") setFollowersOnly(true);
+      else if (command === "/followersoff") setFollowersOnly(false);
+      else if (command === "/shield") notify("Защитный режим включён (локальный макет)");
+      else if (command === "/shieldoff") notify("Защитный режим выключен (локальный макет)");
+      else notify(`Команда ${command} показана в демо-режиме`);
+      setDraft(""); setShowCommands(false); return;
+    }
+    const meta = platformMeta[platform];
+    setMessages(old => [...old, { id: Date.now(), platform, user: "uzuy__", text: value, time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }), color: meta.color }]);
+    setDraft(""); setShowCommands(false); notify("Сообщение добавлено в локальный предпросмотр");
+  };
+  const commandMatches = commandList.filter(c => c[0].startsWith(draft.toLowerCase()));
+  const activeSetting = settingsGroups.flatMap(g => g.items).find(i => i.id === settingsPage);
+  const SettingIcon = activeSetting?.icon;
+
+  return <div className="compact-app">
+    <header className="window-head">
+      <div className="window-brand"><span className="brand-symbol">И</span><b>Изи Чат</b></div>
+      <div className="head-actions">
+        <button className="head-icon" title="Озвучка" onClick={() => { setTts(!tts); notify(tts ? "Озвучка выключена" : "Озвучка включена"); }}><AudioLines size={17}/></button>
+        <button className="head-icon" title="Настройки" onClick={() => { setSettingsOpen(true); setSettingsPage("root"); }}><Settings size={17}/></button><span className="head-drag-space"/><button className="head-icon window-control" title="Свернуть" onClick={() => window.iziChat?.minimize()}><Minus size={16}/></button><button className="head-icon window-control" title="Развернуть" onClick={() => window.iziChat?.maximize()}><Square size={13}/></button><button className="head-icon window-control close-control" title="Закрыть" onClick={() => window.iziChat?.close()}><X size={17}/></button>
+      </div>
+    </header>
+
+    <main className="chat-stage">
+      {!settingsOpen ? <>
+        <div className="welcome-line"><span className="welcome-mark">✦</span>Добро пожаловать!</div>
+        {menuOpen && <div className="quick-menu">
+          <div className="menu-stat"><span className="donation-mark">₽</span><div><b>Donation Alerts</b><small>{donations} донатов за эфир</small></div><strong>{donations} ₽</strong></div>
+          <div className="menu-progress">В эфире {messages.length} из 3 платформ</div>
+          {(["YouTube", "Twitch", "Kick"] as Platform[]).map(p => <div className="stream-row" key={p}><span className="stream-icon" style={{color:platformMeta[p].color}}>{platformMeta[p].short}</span><div><b>{p === "Twitch" ? "uzuy__" : p === "YouTube" ? "@uzuy-i" : "uzuy.___"}</b><small>{p}</small></div><span className="offline">{streaming ? "в эфире" : "не в эфире"}</span></div>)}
+          <div className="menu-divider"/>
+          <button onClick={() => {setOverlayTop(!overlayTop); notify(overlayTop ? "Окно возвращено из шапки" : "Режим шапки включён в макете");}}><Pin size={16}/> {overlayTop ? "Вернуть обычное окно" : "Перенести в шапку окна"}</button>
+          <button onClick={() => {setAlwaysOnTop(!alwaysOnTop); notify(alwaysOnTop ? "Поверх окон выключено" : "Поверх окон включено");}}><MonitorUp size={16}/> {alwaysOnTop ? "Не показывать поверх окон" : "Показать над лентой"}</button>
+          <button onClick={() => {setSettingsOpen(true); setSettingsPage("fundraising"); setMenuOpen(false);}}><SlidersHorizontal size={16}/> Настроить статистику</button>
+        </div>}
+        <div className="messages-area">
+          {visibleMessages.map(m => <div className="chat-message" key={m.id}>
+            <span className="platform-badge" style={{background:platformMeta[m.platform].color+"22", color:platformMeta[m.platform].color}}>{platformMeta[m.platform].short}</span>
+            <div className="message-content"><div className="message-author" style={{color:m.color}}>{m.user}</div><div className="message-copy">{m.text}</div></div>
+            <button className="message-speak" title="Озвучить" onClick={() => speak(`${m.user}: ${m.text}`)}><Volume2 size={14}/></button>
+          </div>)}
+
+        </div>
+        <div className="composer-wrap">
+          {showCommands && draft.startsWith("/") && <div className="command-popup">{commandMatches.map(([cmd, desc]) => <button key={cmd} onClick={() => {setDraft(cmd + " "); setShowCommands(false); inputRef.current?.focus();}}><span className="command-icon">⌘</span><b>{cmd}</b><small>{desc}</small><span className="command-enter">↵</span></button>)}</div>}
+          <div className="composer">
+            <button className="platform-select" title="Выбрать платформу" onClick={() => setPlatform(platform === "Twitch" ? "YouTube" : platform === "YouTube" ? "Kick" : "Twitch")}>
+              {platform === "Twitch" ? <Twitch size={21}/> : platform === "YouTube" ? <Youtube size={21}/> : <span className="kick-letter">K</span>}
+            </button>
+            <input ref={inputRef} value={draft} onChange={e => {setDraft(e.target.value); setShowCommands(e.target.value.startsWith("/"));}} onKeyDown={e => {if(e.key === "Enter") send(); if(e.key === "Escape") setShowCommands(false);}} placeholder={`Сообщение в ${platform === "Twitch" ? "uzuy__" : platform === "YouTube" ? "@uzuy-i" : "uzuy.___"}`}/>
+            <button className="send-button" onClick={send} title="Отправить"><Send size={16}/></button>
+          </div>
+          <div className="bottom-dock">
+            <button className="donation-chip" onClick={() => {setDonations(d => d + 50); notify("Тестовый донат +50 ₽");}}><span>₽</span> 0 ₽</button>
+            <button className="dock-button" title="YouTube" onClick={() => {setPlatform("YouTube");setActiveFilter("YouTube");}}><Youtube size={15}/></button>
+            <button className="dock-button" title="Twitch" onClick={() => {setPlatform("Twitch");setActiveFilter("Twitch");}}><Twitch size={15}/></button>
+            <button className="dock-button" title="Kick" onClick={() => {setPlatform("Kick");setActiveFilter("Kick");}}><Music2 size={15}/></button>
+            <span className="dock-spacer"/>
+            <button className={`dock-live ${streaming ? "on" : ""}`} onClick={() => {setStreaming(!streaming); notify(streaming ? "Демо-эфир остановлен" : "Демо-эфир запущен");}}><span/> {streaming ? "LIVE" : "ЭФИР"}</button>
+          </div>
+        </div>
+      </> : <section className="settings-view">
+        <div className="settings-title"><button onClick={() => {if(settingsPage === "root") setSettingsOpen(false); else setSettingsPage("root");}}><X size={20}/></button><b>{settingsPage === "root" ? "Настройки" : activeSetting?.label || "Настройки"}</b><span/></div>
+        {settingsPage === "root" ? <>
+          <div className="profile-card"><div className="profile-avatar">U</div><div className="profile-info"><b>Uzuy</b><span>Бесплатный тариф</span></div><button onClick={() => notify("Раздел тарифов пока демонстрационный")}>✦ Оформить Изи Чат Pro</button></div>
+          {settingsGroups.map(group => <div className="settings-group" key={group.title}><div className="group-caption">{group.title}</div>{group.items.map(item => {const Icon = item.icon; return <button className="settings-row" key={item.id} onClick={() => setSettingsPage(item.id)}><Icon size={19}/><span>{item.label}</span><span className="row-chevron">›</span></button>;})}</div>)}
+        </> : <div className="setting-detail">
+          <div className="detail-icon">{SettingIcon && <SettingIcon size={22}/>}</div>
+          <h3>{activeSetting?.label}</h3>
+          <p>Параметры раздела Изи Чат. Изменения сохраняются на этом устройстве.</p>
+          {settingsPage === "streams" && <><SettingToggle label="Показывать Twitch" checked={true} onChange={() => notify("Настройка платформы")}/><SettingToggle label="Показывать YouTube" checked={true} onChange={() => notify("Настройка платформы")}/><SettingToggle label="Показывать Kick" checked={true} onChange={() => notify("Настройка платформы")}/><SettingToggle label="Показывать статус эфира" checked={streaming} onChange={setStreaming}/></>}
+          {settingsPage === "tts" && <><SettingToggle label="Озвучивать сообщения" checked={tts} onChange={setTts}/><SettingToggle label="Озвучка новых сообщений" checked={tts} onChange={setTts}/><button className="test-voice" onClick={() => speak("Привет! Это проверка озвучки Изи Чат.")}><Volume2 size={16}/> Проверить озвучку</button><SettingToggle label="Читать сообщения только с донатами" checked={false} onChange={() => notify("Фильтр добавлен в план настроек")}/></>}
+          {settingsPage === "announcements" && <><SettingToggle label="Автоматический анонс начала эфира" checked={true} onChange={() => notify("Настройка анонсов")}/><SettingToggle label="Telegram" checked={false} onChange={() => notify("Нужен токен Telegram-бота")}/><SettingToggle label="Discord" checked={false} onChange={() => notify("Нужен Discord webhook")}/><SettingToggle label="ВКонтакте" checked={false} onChange={() => notify("Нужен токен VK")}/></>}
+          {settingsPage === "chatwidget" && <><SettingToggle label="Показывать виджет чата" checked={true} onChange={() => notify("Настройка виджета")}/><SettingToggle label="Показывать платформы" checked={true} onChange={() => notify("Настройка виджета")}/><SettingToggle label="Прозрачный фон" checked={false} onChange={() => notify("Настройка виджета")}/></>}
+          {settingsPage === "dock" && <><SettingToggle label="Компактная док-панель" checked={true} onChange={() => notify("Настройка панели")}/><SettingToggle label="Закрепить панель" checked={alwaysOnTop} onChange={setAlwaysOnTop}/></>}
+          {settingsPage === "donations" && <><div className="setting-number"><b>{donations} ₽</b><span>Тестовая сумма донатов за эфир</span></div><button className="test-voice" onClick={() => setDonations(d => d + 100)}>+ Добавить тестовый донат 100 ₽</button><SettingToggle label="Звуковые уведомления о донате" checked={sound} onChange={setSound}/></>}
+          {settingsPage === "fundraising" && <><div className="setting-number"><b>{donations} ₽</b><span>Собрано за текущую сессию (демо)</span></div><SettingToggle label="Показывать статистику в меню" checked={true} onChange={() => notify("Настройка статистики")}/><SettingToggle label="Показывать прогресс сбора" checked={true} onChange={() => notify("Настройка статистики")}/></>}
+          {settingsPage === "online" && <><SettingToggle label="Показывать количество зрителей" checked={true} onChange={() => notify("Настройка онлайна")}/><SettingToggle label="Обновлять автоматически" checked={true} onChange={() => notify("Настройка онлайна")}/></>}
+          {settingsPage === "appearance" && <><SettingToggle label="Тёмная тема" checked={true} onChange={() => notify("Тёмная тема включена")}/><SettingToggle label="Компактный интерфейс" checked={true} onChange={() => notify("Компактный режим")}/><SettingToggle label="Показывать приветствие" checked={true} onChange={() => notify("Настройка внешнего вида")}/></>}
+          {settingsPage === "language" && <><label className="select-label">Язык интерфейса</label><select className="detail-select"><option>Русский</option><option>English</option></select><label className="select-label">Валюта донатов</label><select className="detail-select"><option>RUB — ₽</option><option>EUR — €</option><option>USD — $</option></select></>}
+          {settingsPage === "sound" && <><SettingToggle label="Звуки интерфейса" checked={sound} onChange={setSound}/><SettingToggle label="Звуки донатов" checked={sound} onChange={setSound}/><SettingToggle label="Звук новых сообщений" checked={sound} onChange={setSound}/></>}
+          {settingsPage === "game" && <><SettingToggle label="Игровой режим" checked={alwaysOnTop} onChange={setAlwaysOnTop}/><SettingToggle label="Скрывать лишние элементы" checked={false} onChange={() => notify("Игровой режим")}/></>}
+          {settingsPage === "hotkeys" && <div className="hotkey-list"><div><span>Очистить чат</span><kbd>Ctrl + L</kbd></div><div><span>Открыть настройки</span><kbd>Ctrl + ,</kbd></div><div><span>Фокус на сообщении</span><kbd>Ctrl + Enter</kbd></div></div>}
+          {settingsPage === "help" && <p className="help-copy">StreamHub — компактная панель управления чатом. Часть функций сейчас работает в демонстрационном режиме. Реальные подключения требуют настройки API платформ.</p>}
+        </div>}
+      </section>}
+    </main>
+    {toast && <div className="toast"><Check size={15}/>{toast}</div>}
+  </div>;
+}
+
+function SettingToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <div className="setting-toggle-row"><span>{label}</span><button className={`switch ${checked ? "checked" : ""}`} onClick={() => onChange(!checked)} aria-label={label}><i/></button></div>;
+}
+export default App;
