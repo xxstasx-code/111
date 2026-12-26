@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AudioLines, Bell, Check, ChevronDown, CircleHelp, Eye, Gamepad2, HandCoins, Headphones, MessageCircle, Mic2, MoreHorizontal, Music2, PanelLeft, Pin, Radio, Settings, Shield, SlidersHorizontal, Sparkles, Twitch, Volume2, Wifi, X, Youtube, Send, Command, MonitorUp, Keyboard, Globe, Palette, Video, Wallet, Megaphone, LayoutDashboard, Minus, Square, Plus, Bot } from "lucide-react";
-
+import { Activity, AudioLines, Bell, Check, Link2, ChevronDown, CircleHelp, Eye, Gamepad2, HandCoins, Headphones, MessageCircle, Mic2, MoreHorizontal, Music2, PanelLeft, Pin, Radio, Settings, Shield, SlidersHorizontal, Sparkles, Twitch, Volume2, Wifi, X, Youtube, Send, Command, MonitorUp, Keyboard, Globe, Palette, Video, Wallet, Megaphone, LayoutDashboard, Minus, Square, Plus, Bot } from "lucide-react";
 type Platform = "Twitch" | "YouTube" | "Kick";
 type ChatMessage = { id: number; platform: Platform; user: string; text: string; time: string; color: string };
 const platformMeta: Record<Platform, { short: string; color: string }> = {
