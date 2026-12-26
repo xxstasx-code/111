@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AudioLines, Bell, Check, Link2, ChevronDown, CircleHelp, Eye, Gamepad2, HandCoins, Headphones, MessageCircle, Mic2, MoreHorizontal, Music2, PanelLeft, Pin, Radio, Settings, Shield, SlidersHorizontal, Sparkles, Twitch, Volume2, Wifi, X, Youtube, Send, Command, MonitorUp, Keyboard, Globe, Palette, Video, Wallet, Megaphone, LayoutDashboard, Minus, Square, Plus, Bot } from "lucide-react";
+import { Activity, AudioLines, Bell, Check, ChevronDown, CircleHelp, Eye, Gamepad2, HandCoins, Headphones, MessageCircle, Mic2, MoreHorizontal, Music2, PanelLeft, Pin, Radio, Settings, Shield, SlidersHorizontal, Sparkles, Twitch, Volume2, Wifi, X, Youtube, Send, Command, MonitorUp, Keyboard, Globe, Palette, Video, Wallet, Megaphone, LayoutDashboard, Minus, Square, Plus, Bot } from "lucide-react";
 
 type Platform = "Twitch" | "YouTube" | "Kick";
 type ChatMessage = { id: number; platform: Platform; user: string; text: string; time: string; color: string };
@@ -104,7 +104,7 @@ function App() {
 
   return <div className="compact-app">
     <header className="window-head">
-      <div className="window-brand"><span className="brand-symbol">И</span><b>Изи Чат</b></div>
+      <div className="window-brand"><img className="brand-logo" src="/izi-chat-logo.webp" alt="Изи Чат"/><b>Изи Чат</b></div>
       <div className="head-actions">
         <button className="head-icon" title="Озвучка" onClick={() => { setTts(!tts); notify(tts ? "Озвучка выключена" : "Озвучка включена"); }}><AudioLines size={17}/></button>
         <button className="head-icon" title="Настройки" onClick={() => { setSettingsOpen(true); setSettingsPage("root"); }}><Settings size={17}/></button><span className="head-drag-space"/><button className="head-icon window-control" title="Свернуть" onClick={() => window.iziChat?.minimize()}><Minus size={16}/></button><button className="head-icon window-control" title="Развернуть" onClick={() => window.iziChat?.maximize()}><Square size={13}/></button><button className="head-icon window-control close-control" title="Закрыть" onClick={() => window.iziChat?.close()}><X size={17}/></button>

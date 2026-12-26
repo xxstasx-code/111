@@ -39,3 +39,13 @@ npm run dev
 - Выбор валюты отображения: RUB, USD, EUR, GBP, UAH, KZT, TRY. Это формат отображения, а не конвертация валют.
 - Раздел DonationAlerts сохраняет ссылку на страницу/виджет. Поток донатов в реальном времени ещё требует OAuth/API и WebSocket-интеграции.
 - Поле чата показывает «Сообщение в чат», пока не выбран профиль, и «Сообщение в @ник» после выбора локального профиля. Добавление профиля само по себе не авторизует аккаунт.
+
+
+## Logo
+The application header uses `public/izi-chat-logo.webp`. The supplied mascot artwork is included in the project.
+
+## Build on GitHub
+The workflow builds the Windows NSIS installer and uploads it as an Actions artifact. Publishing to GitHub Releases is disabled (`--publish never`).
+
+## Current integration status
+Account profiles, bot names, announcement templates, currency display preferences, and DonationAlerts URL are local UI settings. They do not by themselves authorize platform accounts or send messages. Live Twitch/YouTube/Kick chat, bot delivery, and DonationAlerts event streaming require their respective OAuth/API integrations.

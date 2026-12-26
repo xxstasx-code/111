@@ -119,3 +119,6 @@ kbd{font-size:10px;color:#d0d0d6;background:#2a2b31;border:1px solid #44454d;bor
 .account-note,.feature-note{display:block;color:#858791;font-size:9px;line-height:14px;padding:8px 5px 2px}
 .detail-input,.detail-textarea{width:100%;background:#25262c;border:1px solid #3a3b42;border-radius:9px;color:#eee;padding:10px;font:inherit;font-size:11px;outline:none}.detail-textarea{min-height:90px;resize:vertical;line-height:16px}
 .bot-row{display:flex;align-items:center;gap:8px;padding:9px;background:#202126;border-radius:9px;margin:6px 0;font-size:11px}.bot-row span{flex:1}.bot-row button{color:#f18a8a;font-size:10px;background:transparent}
+
+/* Izi Chat mascot logo */
+.window-brand .brand-logo{width:26px;height:26px;object-fit:cover;border-radius:7px;display:block;flex:0 0 auto}
