@@ -122,3 +122,6 @@ kbd{font-size:10px;color:#d0d0d6;background:#2a2b31;border:1px solid #44454d;bor
 
 /* Izi Chat mascot logo */
 .window-brand .brand-logo{width:26px;height:26px;object-fit:cover;border-radius:7px;display:block;flex:0 0 auto}
+.token-input-row { display:flex; align-items:center; gap:6px; }
+.token-input-row .detail-input { flex:1; min-width:0; }
+.token-eye { border:0; background:#25262c; color:#cfd0d8; border-radius:9px; padding:10px; cursor:pointer; }
